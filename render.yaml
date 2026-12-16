@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: tn-gold-pulse-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: GOLD_API_KEY
+        sync: false
+      - key: FOREX_API_KEY
+        sync: false
+      - key: POLL_INTERVAL_MINUTES
+        value: "5"
+      - key: CORS_ORIGINS
+        value: "*"

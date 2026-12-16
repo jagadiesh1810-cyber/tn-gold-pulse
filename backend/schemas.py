@@ -1,0 +1,126 @@
+"""Pydantic request and response schemas for TN Gold Pulse API."""
+
+from datetime import datetime
+from pydantic import BaseModel, Field
+
+
+class SettingsOut(BaseModel):
+    current_tn_22k_rate: float
+    current_tn_24k_rate: float
+    target_alert_22k: float | None = None
+    alerts_enabled: bool
+    alert_mode: str = "repeat"
+    auto_sync_chennai_rate: bool
+    chennai_last_updated: str
+    customs_duty_pct: float
+    local_premium_pct: float
+    calibration_offset_inr: float
+    telegram_configured: bool = False
+    updated_at: datetime | None = None
+
+    model_config = {"from_attributes": True}
+
+
+class SettingsUpdate(BaseModel):
+    current_tn_22k_rate: float | None = Field(default=None, gt=0)
+    current_tn_24k_rate: float | None = Field(default=None, gt=0)
+    target_alert_22k: float | None = Field(default=None, gt=0)
+    alerts_enabled: bool | None = None
+    alert_mode: str | None = Field(default=None, pattern="^(one_time|repeat)$")
+    auto_sync_chennai_rate: bool | None = None
+    customs_duty_pct: float | None = Field(default=None, ge=0, le=100)
+    local_premium_pct: float | None = Field(default=None, ge=0, le=100)
+    calibration_offset_inr: float | None = Field(default=None, ge=-10000, le=10000)
+
+
+class AlertLogOut(BaseModel):
+    id: int
+    alert_type: str
+    expected_22k_1g: float
+    target_alert_22k: float
+    message: str
+    delivered: bool
+    delivery_detail: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class RateHistoryOut(BaseModel):
+    id: int
+    xau_usd: float
+    usd_inr: float
+    expected_24k_1g: float
+    expected_22k_1g: float
+    current_tn_22k_rate: float
+    diff_inr: float
+    signal: str
+    source: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class PredictionBreakdown(BaseModel):
+    xau_usd: float
+    usd_inr: float
+    base_24k_1g: float
+    expected_24k_1g: float
+    expected_22k_1g: float
+    current_tn_22k_rate: float
+    diff_inr: float
+    signal: str
+    signal_code: str
+    data_source: str
+    chennai_last_updated: str = ""
+    yesterday_tn_22k_rate: float | None = None
+    yesterday_date: str = ""
+    today_vs_yesterday_22k: float | None = None
+    xau_change_pct: float | None = None
+    fetched_at: datetime
+
+
+class ChennaiHistoryRowOut(BaseModel):
+    date: str
+    rate_24k_1g: float
+    rate_24k_8g: float
+    rate_22k_1g: float
+    rate_22k_8g: float
+    change_22k_1g: float | None = None
+
+
+class AlertTargetCreate(BaseModel):
+    target_price: float = Field(gt=0)
+    alert_mode: str = Field(default="one_time", pattern="^(one_time|repeat)$")
+
+
+class AlertTargetUpdate(BaseModel):
+    enabled: bool | None = None
+    alert_mode: str | None = Field(default=None, pattern="^(one_time|repeat)$")
+
+
+class AlertTargetOut(BaseModel):
+    id: int
+    target_price: float
+    alert_mode: str
+    enabled: bool
+    last_triggered_at: datetime | None = None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class DashboardResponse(BaseModel):
+    prediction: PredictionBreakdown
+    settings: SettingsOut
+    alert_targets: list[AlertTargetOut] = []
+    recent_alerts: list[AlertLogOut]
+    rate_history: list[RateHistoryOut]
+    chennai_history: list[ChennaiHistoryRowOut] = []
+
+
+class TestAlertResponse(BaseModel):
+    success: bool
+    simulated: bool
+    detail: str
+    alert: AlertLogOut
