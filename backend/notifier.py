@@ -61,24 +61,13 @@ def format_target_alert_message(
 ) -> str:
     """Build Section 2 formatted Telegram message for a target crossing event."""
     sign = "+" if movement > 0 else "-" if movement < 0 else ""
-    mode_label = "One-Time" if alert_mode == "one_time" else "Every-Time"
-    dir_label = f"{direction} Crossing" if direction in ("Upward", "Downward") else direction
-    signal_short = signal.split(" ")[0] if signal else "NEUTRAL"
+    dir_label = direction if direction in ("Upward", "Downward") else "Exact"
 
     return (
-        f"<b>TN Gold Pulse – Target Price Hit</b>\n\n"
-        f"Target: ₹{target_price:,.2f}/g\n"
-        f"Previous Predicted Rate: ₹{previous_price:,.2f}/g\n"
-        f"Current Predicted Rate: ₹{current_price:,.2f}/g\n"
-        f"Movement: {sign}₹{abs(movement):,.2f}/g\n"
-        f"Direction: {dir_label}\n"
-        f"Actual Chennai 22K: ₹{actual_chennai_22k:,.2f}/g\n"
-        f"Signal: {signal_short}\n"
-        f"Mode: {mode_label}\n"
-        f"Status: {alert_status}\n"
-        f"Data Freshness: {freshness_status.capitalize()}\n"
-        f"Triggered At: {format_ist_datetime(triggered_at)}\n\n"
-        f"View Dashboard:\n{dashboard_url}"
+        f"<b>TN Gold Pulse – Target Reached</b>\n"
+        f"Target: ₹{target_price:,.2f}/g ({dir_label})\n"
+        f"Predicted 22K: <b>₹{current_price:,.2f}/g</b> ({sign}₹{abs(movement):,.2f})\n"
+        f"Current Chennai 22K: ₹{actual_chennai_22k:,.2f}/g"
     )
 
 
@@ -100,25 +89,13 @@ def format_validation_report_message(
 ) -> str:
     """Build Section 10 formatted Telegram report when an actual rate is published."""
     session_title = session.capitalize()
-    p_sign = "+" if predicted_movement > 0 else "-" if predicted_movement < 0 else ""
-    a_sign = "+" if actual_movement > 0 else "-" if actual_movement < 0 else ""
     dir_text = "Correct" if directional_correct else "Incorrect"
 
     return (
-        f"<b>TN Gold Pulse – {session_title} Rate Validation</b>\n\n"
-        f"Previous Actual Rate: ₹{previous_actual_rate:,.2f}/g\n"
-        f"Last Prediction Before Publication: ₹{last_prediction:,.2f}/g\n"
-        f"Actual Published Rate: ₹{actual_published_rate:,.2f}/g\n"
-        f"Predicted Movement: {p_sign}₹{abs(predicted_movement):,.2f}/g\n"
-        f"Actual Movement: {a_sign}₹{abs(actual_movement):,.2f}/g\n"
-        f"Prediction Error: ₹{absolute_error:,.2f}/g\n"
-        f"Percentage Error: {percentage_error:.3f}%\n"
-        f"Direction Prediction: {dir_text}\n"
-        f"Prediction Lead Time: {int(round(lead_time_minutes))} minutes\n"
-        f"Prediction Generated: {format_ist_time(prediction_generated_at)}\n"
-        f"Actual Rate Published: {format_ist_time(actual_published_at)}\n"
-        f"Prediction Status: Evaluated\n\n"
-        f"View Prediction History:\n{dashboard_url}"
+        f"<b>TN Gold Pulse – {session_title} Rate Published</b>\n"
+        f"Actual 22K: <b>₹{actual_published_rate:,.2f}/g</b> (Prev: ₹{previous_actual_rate:,.2f})\n"
+        f"Last Prediction: ₹{last_prediction:,.2f}/g\n"
+        f"Error: ₹{absolute_error:,.2f}/g • Direction: {dir_text}"
     )
 
 

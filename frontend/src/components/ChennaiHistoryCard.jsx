@@ -48,13 +48,11 @@ export default function ChennaiHistoryCard({ history }) {
                     ? "text-rose-400"
                     : "text-slate-500";
               const chgLabel =
-                chg === null || chg === undefined
+                chg === null || chg === undefined || chg === 0
                   ? "—"
                   : chg > 0
                     ? `+${chg}`
-                    : chg < 0
-                      ? `${chg}`
-                      : "0";
+                    : `${chg}`;
 
               return (
                 <tr

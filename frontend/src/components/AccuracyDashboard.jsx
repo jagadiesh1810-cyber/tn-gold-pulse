@@ -290,18 +290,57 @@ export default function AccuracyDashboard({ refreshTrigger }) {
                     <TrendingUp className="h-3.5 w-3.5" />
                     24h Pre-Publication Movement ({sessionDetail.pre_publication_movement.length} pts)
                   </p>
-                  <div className="mt-1.5 max-h-40 space-y-1 overflow-y-auto pr-1">
-                    {sessionDetail.pre_publication_movement.map((pt) => (
-                      <div
-                        key={pt.id}
-                        className="flex items-center justify-between rounded-lg bg-slate-950/50 px-2.5 py-1 text-[11px] tabular-nums"
-                      >
-                        <span className="text-slate-400">{formatIST(pt.timestamp)}</span>
-                        <span className="font-mono text-slate-200">
-                          {formatINR(pt.expected_22k_1g)}
-                        </span>
+                  {(() => {
+                    const pts = sessionDetail.pre_publication_movement || [];
+                    const actualRate = sessionDetail.publication.actual_22k_rate;
+                    if (pts.length === 0) return null;
+                    let closest = pts[0];
+                    let minDiff = Math.abs(pts[0].expected_22k_1g - actualRate);
+                    pts.forEach((pt) => {
+                      const d = Math.abs(pt.expected_22k_1g - actualRate);
+                      if (d < minDiff) {
+                        minDiff = d;
+                        closest = pt;
+                      }
+                    });
+                    return (
+                      <div className="mt-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-200">
+                        Closest / Matched Published Rate:{" "}
+                        <strong className="font-mono">
+                          {formatINR(closest.expected_22k_1g)}
+                        </strong>{" "}
+                        at <strong>{formatIST(closest.timestamp)}</strong> (diff ₹
+                        {minDiff.toFixed(2)})
                       </div>
-                    ))}
+                    );
+                  })()}
+                  <div className="mt-1.5 max-h-40 space-y-1 overflow-y-auto pr-1">
+                    {sessionDetail.pre_publication_movement.map((pt) => {
+                      const diffToActual = Math.abs(
+                        pt.expected_22k_1g - sessionDetail.publication.actual_22k_rate
+                      );
+                      const isHit = diffToActual <= 5;
+                      return (
+                        <div
+                          key={pt.id}
+                          className={`flex items-center justify-between rounded-lg px-2.5 py-1 text-[11px] tabular-nums ${
+                            isHit
+                              ? "border border-emerald-500/40 bg-emerald-500/10"
+                              : "bg-slate-950/50"
+                          }`}
+                        >
+                          <span className="text-slate-400">{formatIST(pt.timestamp)}</span>
+                          <span className="font-mono text-slate-200">
+                            {formatINR(pt.expected_22k_1g)}
+                            {isHit && (
+                              <span className="ml-1.5 text-[10px] font-semibold text-emerald-300">
+                                (Hit)
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
