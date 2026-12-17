@@ -218,16 +218,27 @@ async def get_dashboard(
             )
 
     if force and rates.xau_usd > 0 and rates.usd_inr > 0:
-        record_prediction_snapshot(
-            db,
-            db_settings,
-            rates,
-            pred,
-            freshness_status=freshness_status,
-            target_date=datetime.now(IST).strftime("%d/%b/%Y"),
-            target_session=infer_session_from_ist(datetime.now(timezone.utc)),
+        latest_snap = (
+            db.query(RateHistory).order_by(RateHistory.created_at.desc()).first()
         )
-        db.commit()
+        should_save = True
+        if latest_snap is not None:
+            snap_ts = latest_snap.created_at
+            if snap_ts.tzinfo is None:
+                snap_ts = snap_ts.replace(tzinfo=timezone.utc)
+            if (datetime.now(timezone.utc) - snap_ts).total_seconds() < 60:
+                should_save = False
+        if should_save:
+            record_prediction_snapshot(
+                db,
+                db_settings,
+                rates,
+                pred,
+                freshness_status=freshness_status,
+                target_date=datetime.now(IST).strftime("%d/%b/%Y"),
+                target_session=infer_session_from_ist(datetime.now(timezone.utc)),
+            )
+            db.commit()
 
     alert_targets = (
         db.query(AlertTarget).order_by(AlertTarget.target_price.desc()).all()

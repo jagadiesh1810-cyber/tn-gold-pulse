@@ -55,7 +55,7 @@ export default function App() {
 
   useEffect(() => {
     loadDashboard(false);
-    const interval = setInterval(() => loadDashboard(false), 15000);
+    const interval = setInterval(() => loadDashboard(false), 5000);
     return () => clearInterval(interval);
   }, [loadDashboard]);
 
