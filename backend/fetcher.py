@@ -301,10 +301,11 @@ async def fetch_historical_spot_near(
         follow_redirects=True,
         headers={"User-Agent": "Mozilla/5.0 (TN-Gold-Pulse/1.0)"},
     ) as client:
-        hist_xau = await _latest_before(client, "GC=F")
+        # Only fetch INR=X (spot FX). Do NOT use GC=F futures for XAU/USD because
+        # COMEX futures trade at a ~$15-$20 basis premium over Spot XAU/USD.
         hist_inr = await _latest_before(client, "INR=X")
 
-    return hist_xau, hist_inr
+    return None, hist_inr
 
 
 async def fetch_chennai_gold_rate(
