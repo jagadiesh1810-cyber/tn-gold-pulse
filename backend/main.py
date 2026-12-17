@@ -65,6 +65,49 @@ IST = ZoneInfo("Asia/Kolkata")
 async def lifespan(_app: FastAPI):
     """Initialize DB tables & safe migrations, run initial poll, and start scheduler."""
     init_db()
+    # One-time repair if 17/12/2026 morning anchor was skewed by GC=F futures basis
+    from database import SessionLocal
+    from engine import PURITY_22K_FACTOR, TROY_OUNCE_TO_GRAMS
+    from fetcher import fetch_historical_spot_near
+
+    with SessionLocal() as db:
+        s = db.query(AppSettings).filter(AppSettings.id == 1).first()
+        already_fixed = (
+            db.query(CalibrationHistory)
+            .filter(CalibrationHistory.reason == "spot_fix_17dec")
+            .first()
+        )
+        if (
+            s is not None
+            and s.chennai_last_updated == "17/12/2026 9:40:55 AM"
+            and not already_fixed
+        ):
+            rates = await fetch_market_rates(force_refresh=True)
+            _, hist_inr = await fetch_historical_spot_near(
+                datetime(2026, 12, 17, 4, 10, 55, tzinfo=timezone.utc)
+            )
+            anchor_inr = hist_inr or rates.usd_inr
+            base_24k = (rates.xau_usd / TROY_OUNCE_TO_GRAMS) * anchor_inr
+            landed_24k = (
+                base_24k
+                * (1.0 + s.customs_duty_pct / 100.0)
+                * (1.0 + s.local_premium_pct / 100.0)
+            )
+            target_24k = s.current_tn_24k_rate or (s.current_tn_22k_rate / PURITY_22K_FACTOR)
+            new_offset = round(target_24k - landed_24k, 2)
+            s.calibration_offset_inr = new_offset
+            s.parameter_version = (s.parameter_version or 1) + 1
+            db.add(
+                CalibrationHistory(
+                    version=s.parameter_version,
+                    customs_duty_pct=s.customs_duty_pct,
+                    local_premium_pct=s.local_premium_pct,
+                    calibration_offset_inr=new_offset,
+                    reason="spot_fix_17dec",
+                )
+            )
+            db.commit()
+
     await poll_and_evaluate_rates()
     start_scheduler()
     try:
