@@ -36,8 +36,8 @@ export default function AlertSetupCard({
         ok: true,
         text: `Saved ₹${numericTarget.toLocaleString("en-IN")}/g (${
           alertMode === "one_time"
-            ? "One-Time — alerts once on cross"
-            : "Every Hit — alerts whenever price crosses target"
+            ? "One-Time — triggers once on cross"
+            : "Every-Time — triggers on every crossing"
         })`,
       });
     } finally {
@@ -133,7 +133,7 @@ export default function AlertSetupCard({
           className="rounded-2xl border border-slate-700/80 bg-slate-950 px-3 py-2.5 text-xs font-semibold text-slate-200 focus:border-amber-400 focus:outline-none"
         >
           <option value="one_time">One-Time</option>
-          <option value="repeat">Every Hit</option>
+          <option value="repeat">Every-Time</option>
         </select>
 
         <button
@@ -166,7 +166,12 @@ export default function AlertSetupCard({
                   <td className="px-3 py-2.5 text-slate-300">
                     {t.alert_mode === "one_time"
                       ? "One-Time"
-                      : "Every Hit"}
+                      : "Every-Time"}
+                    {t.trigger_count > 0 && (
+                      <span className="ml-1 text-[10px] text-slate-500">
+                        ({t.trigger_count}x)
+                      </span>
+                    )}
                   </td>
                   <td className="px-3 py-2.5">
                     <button
@@ -174,12 +179,18 @@ export default function AlertSetupCard({
                       onClick={() => onToggleTarget(t.id, !t.enabled)}
                       title="Click to pause or arm"
                       className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
-                        t.enabled
-                          ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
-                          : "bg-slate-800 text-slate-400 hover:text-slate-200"
+                        t.status === "Completed"
+                          ? "bg-sky-500/15 text-sky-300"
+                          : t.enabled
+                            ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                            : "bg-slate-800 text-slate-400 hover:text-slate-200"
                       }`}
                     >
-                      {t.enabled ? "Armed" : "Paused"}
+                      {t.status === "Completed"
+                        ? "Completed"
+                        : t.enabled
+                          ? "Active"
+                          : "Paused"}
                     </button>
                   </td>
                   <td className="px-3 py-2.5 text-right">

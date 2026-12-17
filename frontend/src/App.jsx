@@ -20,6 +20,8 @@ import MarketBreakdownCard from "./components/MarketBreakdownCard";
 import AlertSetupCard from "./components/AlertSetupCard";
 import CalibrationDrawer from "./components/CalibrationDrawer";
 import ChennaiHistoryCard from "./components/ChennaiHistoryCard";
+import PredictionMovementChart from "./components/PredictionMovementChart";
+import AccuracyDashboard from "./components/AccuracyDashboard";
 
 export default function App() {
   const [dashboard, setDashboard] = useState(null);
@@ -167,6 +169,9 @@ export default function App() {
                   prediction={dashboard.prediction}
                   settings={dashboard.settings}
                 />
+                <PredictionMovementChart
+                  refreshTrigger={dashboard.prediction.fetched_at}
+                />
                 <AlertSetupCard
                   settings={dashboard.settings}
                   alertTargets={dashboard.alert_targets}
@@ -181,7 +186,12 @@ export default function App() {
                 />
               </>
             ) : activeTab === "history" ? (
-              <ChennaiHistoryCard history={dashboard.chennai_history} />
+              <>
+                <AccuracyDashboard
+                  refreshTrigger={dashboard.prediction.fetched_at}
+                />
+                <ChennaiHistoryCard history={dashboard.chennai_history} />
+              </>
             ) : (
               <>
                 <HeroCard prediction={dashboard.prediction} />

@@ -68,3 +68,20 @@ export function deleteAlertTargetById(id) {
     method: "DELETE",
   });
 }
+
+export function fetchPredictionChart(range = "24h", start = null, end = null) {
+  const params = new URLSearchParams({ range });
+  if (range === "custom" && start && end) {
+    params.set("start", start);
+    params.set("end", end);
+  }
+  return request(`/api/predictions/chart?${params.toString()}`);
+}
+
+export function fetchAccuracyDashboard() {
+  return request("/api/accuracy");
+}
+
+export function fetchAccuracySessionDetail(publicationId) {
+  return request(`/api/accuracy/session/${publicationId}`);
+}

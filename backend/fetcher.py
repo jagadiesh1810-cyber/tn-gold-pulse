@@ -6,12 +6,14 @@ import re
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 import httpx
 
 from config import get_settings
 
 logger = logging.getLogger(__name__)
+IST = ZoneInfo("Asia/Kolkata")
 
 DEFAULT_MOCK_XAU_USD = 3690.0
 DEFAULT_MOCK_USD_INR = 92.0
@@ -58,6 +60,59 @@ class ChennaiBoardRate:
     yesterday_22k_1g: float | None = None
     yesterday_date: str = ""
     history: tuple[ChennaiHistoryRow, ...] = ()
+    publication_timestamp: datetime | None = None
+    publication_timestamp_verified: bool = False
+
+
+def parse_chennai_timestamp_ist(
+    last_updated_str: str,
+) -> tuple[datetime | None, bool]:
+    """Parse LiveChennai timestamp string ('16/12/2026 9:39:05 AM') into UTC datetime."""
+    cleaned = (last_updated_str or "").strip()
+    for fmt in ("%d/%m/%Y %I:%M:%S %p", "%d/%m/%Y %I:%M %p", "%d/%b/%Y %I:%M %p"):
+        try:
+            naive = datetime.strptime(cleaned, fmt)
+            ist_dt = naive.replace(tzinfo=IST)
+            return ist_dt.astimezone(timezone.utc), True
+        except ValueError:
+            continue
+    return None, False
+
+
+def infer_session_from_ist(dt_utc: datetime | None) -> str:
+    """Infer Chennai retail rate session (morning, intraday, evening) from IST hour."""
+    if dt_utc is None:
+        dt_utc = datetime.now(timezone.utc)
+    if dt_utc.tzinfo is None:
+        dt_utc = dt_utc.replace(tzinfo=timezone.utc)
+    ist_hour = dt_utc.astimezone(IST).hour
+    if ist_hour < 13:
+        return "morning"
+    if ist_hour < 17:
+        return "intraday"
+    return "evening"
+
+
+def assess_market_freshness(
+    rates: "MarketRates",
+    stale_seconds: int = 900,
+) -> tuple[bool, str]:
+    """
+    Validate that market data is live, positive, and within freshness window.
+    Returns (is_valid_for_production_alerts, freshness_status).
+    """
+    if rates.xau_usd <= 0 or rates.usd_inr <= 0:
+        return False, "invalid"
+    if rates.source != "live":
+        return False, "simulated" if rates.source == "mock" else "partial"
+
+    fetched = rates.fetched_at
+    if fetched.tzinfo is None:
+        fetched = fetched.replace(tzinfo=timezone.utc)
+    age = (datetime.now(timezone.utc) - fetched).total_seconds()
+    if age > stale_seconds:
+        return False, "stale"
+    return True, "fresh"
 
 
 def _mock_rates() -> tuple[float, float]:
@@ -285,6 +340,7 @@ async def fetch_chennai_gold_rate(
                 )
             )
 
+        pub_dt, pub_verified = parse_chennai_timestamp_ist(last_updated)
         board = ChennaiBoardRate(
             rate_24k_1g=rate_24k_1g,
             rate_22k_1g=rate_22k_1g,
@@ -294,6 +350,8 @@ async def fetch_chennai_gold_rate(
             yesterday_22k_1g=yesterday_22k_1g,
             yesterday_date=yesterday_date,
             history=tuple(history_rows),
+            publication_timestamp=pub_dt,
+            publication_timestamp_verified=pub_verified,
         )
         _chennai_cache = (now_mono, board)
         return board

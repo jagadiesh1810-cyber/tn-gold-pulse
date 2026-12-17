@@ -9,12 +9,14 @@ class SettingsOut(BaseModel):
     current_tn_24k_rate: float
     target_alert_22k: float | None = None
     alerts_enabled: bool
+    validation_reports_enabled: bool = True
     alert_mode: str = "repeat"
     auto_sync_chennai_rate: bool
     chennai_last_updated: str
     customs_duty_pct: float
     local_premium_pct: float
     calibration_offset_inr: float
+    parameter_version: int = 1
     telegram_configured: bool = False
     updated_at: datetime | None = None
 
@@ -26,6 +28,7 @@ class SettingsUpdate(BaseModel):
     current_tn_24k_rate: float | None = Field(default=None, gt=0)
     target_alert_22k: float | None = Field(default=None, gt=0)
     alerts_enabled: bool | None = None
+    validation_reports_enabled: bool | None = None
     alert_mode: str | None = Field(default=None, pattern="^(one_time|repeat)$")
     auto_sync_chennai_rate: bool | None = None
     customs_duty_pct: float | None = Field(default=None, ge=0, le=100)
@@ -40,6 +43,8 @@ class AlertLogOut(BaseModel):
     target_alert_22k: float
     message: str
     delivered: bool
+    delivery_status: str = "pending"
+    retry_count: int = 0
     delivery_detail: str
     created_at: datetime
 
@@ -52,10 +57,15 @@ class RateHistoryOut(BaseModel):
     usd_inr: float
     expected_24k_1g: float
     expected_22k_1g: float
+    predicted_sovereign_8g: float = 0.0
     current_tn_22k_rate: float
     diff_inr: float
     signal: str
     source: str
+    baseline_predicted_22k: float | None = None
+    reference_snapshot_id: int | None = None
+    model_version: str = "v2.0-hybrid"
+    data_freshness_status: str = "fresh"
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -67,11 +77,14 @@ class PredictionBreakdown(BaseModel):
     base_24k_1g: float
     expected_24k_1g: float
     expected_22k_1g: float
+    predicted_sovereign_8g: float = 0.0
+    baseline_predicted_22k: float | None = None
     current_tn_22k_rate: float
     diff_inr: float
     signal: str
     signal_code: str
     data_source: str
+    data_freshness_status: str = "fresh"
     chennai_last_updated: str = ""
     yesterday_tn_22k_rate: float | None = None
     yesterday_date: str = ""
@@ -104,6 +117,10 @@ class AlertTargetOut(BaseModel):
     target_price: float
     alert_mode: str
     enabled: bool
+    status: str = "Active"
+    trigger_count: int = 0
+    last_seen_price: float | None = None
+    last_evaluated_at: datetime | None = None
     last_triggered_at: datetime | None = None
     created_at: datetime
 
@@ -124,3 +141,58 @@ class TestAlertResponse(BaseModel):
     simulated: bool
     detail: str
     alert: AlertLogOut
+
+
+class ActualPublicationOut(BaseModel):
+    id: int
+    publication_date: str
+    session: str
+    actual_22k_rate: float
+    actual_24k_rate: float | None = None
+    previous_actual_22k_rate: float | None = None
+    source: str
+    publication_timestamp: datetime | None = None
+    publication_timestamp_verified: bool
+    detection_timestamp: datetime
+    reference_snapshot_id: int | None = None
+    validation_report_sent: bool
+
+    model_config = {"from_attributes": True}
+
+
+class ValidationOut(BaseModel):
+    id: int
+    publication_id: int
+    prediction_id: int | None = None
+    checkpoint: str
+    session: str
+    publication_date: str
+    previous_actual_rate: float
+    predicted_rate: float
+    baseline_predicted_rate: float | None = None
+    actual_rate: float
+    signed_error: float
+    absolute_error: float
+    percentage_error: float
+    error_per_sovereign: float
+    predicted_direction: str
+    actual_direction: str
+    directional_correct: bool
+    lead_time_minutes: float
+    prediction_generated_at: datetime
+    actual_published_at: datetime
+    model_version: str
+
+    model_config = {"from_attributes": True}
+
+
+class CalibrationHistoryOut(BaseModel):
+    id: int
+    version: int
+    customs_duty_pct: float
+    local_premium_pct: float
+    calibration_offset_inr: float
+    reason: str
+    effective_from: datetime
+
+    model_config = {"from_attributes": True}

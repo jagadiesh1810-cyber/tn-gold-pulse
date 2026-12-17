@@ -14,6 +14,9 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./tn_gold_pulse.db"
     poll_interval_minutes: int = 5
+    stale_data_seconds: int = 900
+    dashboard_url: str = "https://tn-gold-pulse-frontend.vercel.app/"
+    model_version: str = "v2.0-hybrid"
     cors_origins: str = "*"
 
     model_config = SettingsConfigDict(

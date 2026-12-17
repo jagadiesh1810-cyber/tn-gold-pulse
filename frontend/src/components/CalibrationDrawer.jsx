@@ -19,6 +19,9 @@ export default function CalibrationDrawer({
   const [autoSync, setAutoSync] = useState(
     Boolean(settings.auto_sync_chennai_rate)
   );
+  const [validationReports, setValidationReports] = useState(
+    settings.validation_reports_enabled !== false
+  );
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -27,6 +30,7 @@ export default function CalibrationDrawer({
     setPremiumPct(String(settings.local_premium_pct));
     setOffsetInr(String(settings.calibration_offset_inr));
     setAutoSync(Boolean(settings.auto_sync_chennai_rate));
+    setValidationReports(settings.validation_reports_enabled !== false);
   }, [settings]);
 
   async function handleSubmit(e) {
@@ -39,6 +43,7 @@ export default function CalibrationDrawer({
         local_premium_pct: parseFloat(premiumPct),
         calibration_offset_inr: parseFloat(offsetInr) || 0,
         auto_sync_chennai_rate: autoSync,
+        validation_reports_enabled: validationReports,
       });
     } finally {
       setSaving(false);
@@ -107,6 +112,32 @@ export default function CalibrationDrawer({
             <span
               className={`inline-block h-4 w-4 transform rounded-full bg-slate-950 transition-transform ${
                 autoSync ? "translate-x-6" : "translate-x-1"
+              }`}
+            />
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5">
+          <div>
+            <p className="text-xs font-semibold text-slate-200">
+              Telegram Rate Validation Reports
+            </p>
+            <p className="text-[11px] text-slate-400">
+              Send accuracy report when new Chennai actual rate publishes (v{settings.parameter_version || 1})
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setValidationReports((v) => !v)}
+            role="switch"
+            aria-checked={validationReports}
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+              validationReports ? "bg-amber-500" : "bg-slate-700"
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-slate-950 transition-transform ${
+                validationReports ? "translate-x-6" : "translate-x-1"
               }`}
             />
           </button>
