@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
   CalendarDays,
@@ -30,6 +30,7 @@ export default function App() {
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("pulse");
   const [toast, setToast] = useState(null);
+  const inFlightRef = useRef(false);
 
   const showToast = useCallback((message) => {
     setToast(message);
@@ -37,9 +38,11 @@ export default function App() {
   }, []);
 
   const loadDashboard = useCallback(async (isManual = false) => {
+    if (!isManual && inFlightRef.current) return;
+    inFlightRef.current = true;
     if (isManual) setRefreshing(true);
     try {
-      const data = await fetchDashboard(true);
+      const data = await fetchDashboard(isManual);
       setDashboard(data);
       setError(null);
       if (isManual) {
@@ -48,6 +51,7 @@ export default function App() {
     } catch (err) {
       setError(err.message || "Unable to reach TN Gold Pulse backend");
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
       setRefreshing(false);
     }
@@ -55,7 +59,7 @@ export default function App() {
 
   useEffect(() => {
     loadDashboard(false);
-    const interval = setInterval(() => loadDashboard(false), 5000);
+    const interval = setInterval(() => loadDashboard(false), 1000);
     return () => clearInterval(interval);
   }, [loadDashboard]);
 

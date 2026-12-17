@@ -18,7 +18,7 @@ IST = ZoneInfo("Asia/Kolkata")
 DEFAULT_MOCK_XAU_USD = 3690.0
 DEFAULT_MOCK_USD_INR = 92.0
 
-_SPOT_CACHE_TTL_SECONDS = 60
+_SPOT_CACHE_TTL_SECONDS = 3
 _CHENNAI_CACHE_TTL_SECONDS = 600
 
 _spot_cache: tuple[float, "MarketRates"] | None = None
