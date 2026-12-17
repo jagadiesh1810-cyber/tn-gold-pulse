@@ -90,13 +90,19 @@ export default function PredictionMovementChart({ refreshTrigger }) {
     const minV = Math.min(...vals);
     const maxV = Math.max(...vals);
     const pad = Math.max(15, (maxV - minV) * 0.15);
+
+    const sliceMinT = new Date(visibleSlice[0].timestamp).getTime();
+    const sliceMaxT = new Date(visibleSlice[visibleSlice.length - 1].timestamp).getTime();
+    const winMinT = chartData?.window_start ? new Date(chartData.window_start).getTime() : sliceMinT;
+    const winMaxT = chartData?.window_end ? new Date(chartData.window_end).getTime() : sliceMaxT;
+
     return {
       minY: minV - pad,
       maxY: maxV + pad,
-      minT: new Date(visibleSlice[0].timestamp).getTime(),
-      maxT: new Date(visibleSlice[visibleSlice.length - 1].timestamp).getTime(),
+      minT: zoom === 1 ? winMinT : sliceMinT,
+      maxT: zoom === 1 ? winMaxT : sliceMaxT,
     };
-  }, [visibleSlice, targets]);
+  }, [visibleSlice, targets, chartData, zoom]);
 
   const W = 380;
   const H = 190;
@@ -186,6 +192,9 @@ export default function PredictionMovementChart({ refreshTrigger }) {
           <h2 className="text-sm font-bold tracking-wide text-slate-100">
             24h Prediction Movement
           </h2>
+          <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+            {range.toUpperCase()} • {predictions.length} pts
+          </span>
         </div>
 
         <div className="flex items-center gap-1">
@@ -481,10 +490,10 @@ export default function PredictionMovementChart({ refreshTrigger }) {
 
             {/* Start / End IST X-axis labels */}
             <text x={PAD_L} y={H - 6} fill="#64748b" fontSize="8">
-              {formatIST(visibleSlice[0].timestamp)}
+              {formatIST(new Date(chartBounds.minT).toISOString())}
             </text>
             <text x={W - PAD_R} y={H - 6} textAnchor="end" fill="#64748b" fontSize="8">
-              {formatIST(visibleSlice[visibleSlice.length - 1].timestamp)}
+              {formatIST(new Date(chartBounds.maxT).toISOString())}
             </text>
           </svg>
 

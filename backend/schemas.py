@@ -1,7 +1,19 @@
 """Pydantic request and response schemas for TN Gold Pulse API."""
 
-from datetime import datetime
-from pydantic import BaseModel, Field
+from datetime import datetime, timezone
+from typing import Annotated
+from pydantic import BaseModel, Field, PlainSerializer
+
+
+def _serialize_utc_dt(dt: datetime | None) -> str | None:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).isoformat()
+
+
+UtcDateTime = Annotated[datetime, PlainSerializer(_serialize_utc_dt, return_type=str)]
 
 
 class SettingsOut(BaseModel):
@@ -18,7 +30,7 @@ class SettingsOut(BaseModel):
     calibration_offset_inr: float
     parameter_version: int = 1
     telegram_configured: bool = False
-    updated_at: datetime | None = None
+    updated_at: UtcDateTime | None = None
 
     model_config = {"from_attributes": True}
 
@@ -46,7 +58,7 @@ class AlertLogOut(BaseModel):
     delivery_status: str = "pending"
     retry_count: int = 0
     delivery_detail: str
-    created_at: datetime
+    created_at: UtcDateTime
 
     model_config = {"from_attributes": True}
 
@@ -66,7 +78,7 @@ class RateHistoryOut(BaseModel):
     reference_snapshot_id: int | None = None
     model_version: str = "v2.0-hybrid"
     data_freshness_status: str = "fresh"
-    created_at: datetime
+    created_at: UtcDateTime
 
     model_config = {"from_attributes": True}
 
@@ -90,7 +102,7 @@ class PredictionBreakdown(BaseModel):
     yesterday_date: str = ""
     today_vs_yesterday_22k: float | None = None
     xau_change_pct: float | None = None
-    fetched_at: datetime
+    fetched_at: UtcDateTime
 
 
 class ChennaiHistoryRowOut(BaseModel):
@@ -120,9 +132,9 @@ class AlertTargetOut(BaseModel):
     status: str = "Active"
     trigger_count: int = 0
     last_seen_price: float | None = None
-    last_evaluated_at: datetime | None = None
-    last_triggered_at: datetime | None = None
-    created_at: datetime
+    last_evaluated_at: UtcDateTime | None = None
+    last_triggered_at: UtcDateTime | None = None
+    created_at: UtcDateTime
 
     model_config = {"from_attributes": True}
 
@@ -151,9 +163,9 @@ class ActualPublicationOut(BaseModel):
     actual_24k_rate: float | None = None
     previous_actual_22k_rate: float | None = None
     source: str
-    publication_timestamp: datetime | None = None
+    publication_timestamp: UtcDateTime | None = None
     publication_timestamp_verified: bool
-    detection_timestamp: datetime
+    detection_timestamp: UtcDateTime
     reference_snapshot_id: int | None = None
     validation_report_sent: bool
 
@@ -179,8 +191,8 @@ class ValidationOut(BaseModel):
     actual_direction: str
     directional_correct: bool
     lead_time_minutes: float
-    prediction_generated_at: datetime
-    actual_published_at: datetime
+    prediction_generated_at: UtcDateTime
+    actual_published_at: UtcDateTime
     model_version: str
 
     model_config = {"from_attributes": True}
@@ -193,6 +205,6 @@ class CalibrationHistoryOut(BaseModel):
     local_premium_pct: float
     calibration_offset_inr: float
     reason: str
-    effective_from: datetime
+    effective_from: UtcDateTime
 
     model_config = {"from_attributes": True}

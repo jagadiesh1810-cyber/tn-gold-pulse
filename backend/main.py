@@ -95,6 +95,14 @@ app.add_middleware(
 )
 
 
+def _iso_utc(dt: datetime | None) -> str | None:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).isoformat()
+
+
 def _settings_out(db_settings: AppSettings) -> SettingsOut:
     out = SettingsOut.model_validate(db_settings)
     cfg = get_settings()
@@ -538,10 +546,12 @@ async def get_prediction_chart(
 
     return {
         "range": range_key,
+        "window_start": _iso_utc(start_dt),
+        "window_end": _iso_utc(end_dt),
         "predictions": [
             {
                 "id": p.id,
-                "timestamp": p.created_at.isoformat(),
+                "timestamp": _iso_utc(p.created_at),
                 "expected_22k_1g": p.expected_22k_1g,
                 "expected_24k_1g": p.expected_24k_1g,
                 "baseline_predicted_22k": p.baseline_predicted_22k,
@@ -557,8 +567,8 @@ async def get_prediction_chart(
         "publications": [
             {
                 "id": pub.id,
-                "timestamp": (pub.publication_timestamp or pub.detection_timestamp).isoformat(),
-                "detection_timestamp": pub.detection_timestamp.isoformat(),
+                "timestamp": _iso_utc(pub.publication_timestamp or pub.detection_timestamp),
+                "detection_timestamp": _iso_utc(pub.detection_timestamp),
                 "publication_date": pub.publication_date,
                 "session": pub.session,
                 "actual_22k_rate": pub.actual_22k_rate,
@@ -571,7 +581,7 @@ async def get_prediction_chart(
         "alert_events": [
             {
                 "id": ev.id,
-                "timestamp": ev.triggered_at.isoformat(),
+                "timestamp": _iso_utc(ev.triggered_at),
                 "target_price": ev.target_price,
                 "current_price": ev.current_price,
                 "direction": ev.direction,
@@ -582,7 +592,7 @@ async def get_prediction_chart(
         "references": [
             {
                 "id": r.id,
-                "timestamp": (r.publication_timestamp or r.collection_timestamp).isoformat(),
+                "timestamp": _iso_utc(r.publication_timestamp or r.collection_timestamp),
                 "actual_22k_rate": r.actual_22k_rate,
                 "xau_usd": r.xau_usd,
                 "usd_inr": r.usd_inr,
@@ -611,7 +621,7 @@ async def get_prediction_chart(
                 if latest_pred is not None
                 else None
             ),
-            "last_updated": last_updated.isoformat() if last_updated else None,
+            "last_updated": _iso_utc(last_updated),
         },
     }
 
@@ -705,7 +715,7 @@ async def get_accuracy_session_detail(
         "pre_publication_movement": [
             {
                 "id": p.id,
-                "timestamp": p.created_at.isoformat(),
+                "timestamp": _iso_utc(p.created_at),
                 "expected_22k_1g": p.expected_22k_1g,
                 "baseline_predicted_22k": p.baseline_predicted_22k,
                 "xau_usd": p.xau_usd,
