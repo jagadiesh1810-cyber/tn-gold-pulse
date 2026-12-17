@@ -22,6 +22,7 @@ from fetcher import (
     MarketRates,
     assess_market_freshness,
     fetch_chennai_gold_rate,
+    fetch_historical_spot_near,
     fetch_market_rates,
     infer_session_from_ist,
 )
@@ -130,6 +131,30 @@ async def sync_chennai_board_if_needed(
     now_utc = datetime.now(timezone.utc)
     session_name = infer_session_from_ist(board.publication_timestamp or now_utc)
 
+    # Use market spot at the actual publication timestamp (so Local & Cloud match!)
+    anchor_xau = rates.xau_usd
+    anchor_inr = rates.usd_inr
+    if board.publication_timestamp is not None:
+        prior_hist = (
+            db.query(RateHistory)
+            .filter(
+                RateHistory.created_at <= board.publication_timestamp,
+                RateHistory.xau_usd > 0,
+                RateHistory.usd_inr > 0,
+            )
+            .order_by(RateHistory.created_at.desc())
+            .first()
+        )
+        if prior_hist is not None:
+            anchor_xau = prior_hist.xau_usd
+            anchor_inr = prior_hist.usd_inr
+        else:
+            hist_xau, hist_inr = await fetch_historical_spot_near(board.publication_timestamp)
+            if hist_xau is not None:
+                anchor_xau = hist_xau
+            if hist_inr is not None:
+                anchor_inr = hist_inr
+
     pub_result = record_actual_publication_and_validate(
         db,
         db_settings=db_settings,
@@ -141,12 +166,12 @@ async def sync_chennai_board_if_needed(
         publication_timestamp=board.publication_timestamp,
         publication_timestamp_verified=board.publication_timestamp_verified,
         detection_timestamp=now_utc,
-        fallback_xau_usd=rates.xau_usd,
-        fallback_usd_inr=rates.usd_inr,
+        fallback_xau_usd=anchor_xau,
+        fallback_usd_inr=anchor_inr,
     )
 
     # Update current settings & re-anchor calibration offset ONLY for future predictions
-    base_24k_1g = (rates.xau_usd / TROY_OUNCE_TO_GRAMS) * rates.usd_inr
+    base_24k_1g = (anchor_xau / TROY_OUNCE_TO_GRAMS) * anchor_inr
     landed_24k = (
         base_24k_1g
         * (1.0 + db_settings.customs_duty_pct / 100.0)

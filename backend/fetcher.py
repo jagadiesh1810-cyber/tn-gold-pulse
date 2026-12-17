@@ -265,6 +265,48 @@ async def fetch_market_rates(force_refresh: bool = False) -> MarketRates:
     return result
 
 
+async def fetch_historical_spot_near(
+    target_dt: datetime,
+) -> tuple[float | None, float | None]:
+    """
+    Fetch historical (xau_usd, usd_inr) at or strictly before target_dt using Yahoo Finance
+    5m/1m candles (never using future candles after target_dt).
+    """
+    if target_dt.tzinfo is None:
+        target_dt = target_dt.replace(tzinfo=timezone.utc)
+    target_ts = int(target_dt.timestamp())
+
+    async def _latest_before(client: httpx.AsyncClient, symbol: str) -> float | None:
+        try:
+            resp = await client.get(
+                f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?interval=5m&range=5d"
+            )
+            resp.raise_for_status()
+            res = resp.json()["chart"]["result"][0]
+            timestamps = res.get("timestamp", [])
+            closes = res.get("indicators", {}).get("quote", [{}])[0].get("close", [])
+            candidates = [
+                (ts, cl)
+                for ts, cl in zip(timestamps, closes)
+                if cl is not None and ts <= target_ts
+            ]
+            if candidates:
+                return round(float(candidates[-1][1]), 4)
+        except Exception as exc:
+            logger.warning("Historical candle fetch failed for %s: %s", symbol, exc)
+        return None
+
+    async with httpx.AsyncClient(
+        timeout=8.0,
+        follow_redirects=True,
+        headers={"User-Agent": "Mozilla/5.0 (TN-Gold-Pulse/1.0)"},
+    ) as client:
+        hist_xau = await _latest_before(client, "GC=F")
+        hist_inr = await _latest_before(client, "INR=X")
+
+    return hist_xau, hist_inr
+
+
 async def fetch_chennai_gold_rate(
     force_refresh: bool = False,
 ) -> ChennaiBoardRate | None:
