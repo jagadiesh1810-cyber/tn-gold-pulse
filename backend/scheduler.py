@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy.exc import IntegrityError
@@ -402,6 +402,14 @@ async def poll_and_evaluate_rates() -> None:
                     target_date=target_date,
                     target_session=target_session,
                 )
+
+                # Rolling 30-day (1-month) retention for RateHistory
+                retention_cutoff = datetime.now(timezone.utc) - timedelta(
+                    days=app_config.history_retention_days
+                )
+                db.query(RateHistory).filter(
+                    RateHistory.created_at < retention_cutoff
+                ).delete(synchronize_session=False)
 
             if db_settings.alerts_enabled and is_fresh:
                 targets = (
