@@ -37,13 +37,13 @@ export default function MarketBreakdownCard({ prediction, settings }) {
         </span>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2.5">
-        <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="flex items-center gap-1 text-[11px] font-medium text-slate-400">
-            <DollarSign className="h-3 w-3 text-amber-400" />
-            <span>XAU / USD</span>
+      <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-2.5">
+        <div className="min-w-0 rounded-2xl border border-slate-800 bg-slate-950/70 p-2.5 sm:p-3">
+          <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-medium text-slate-400">
+            <DollarSign className="h-3 w-3 shrink-0 text-amber-400" />
+            <span className="truncate">XAU / USD</span>
           </div>
-          <p className="mt-1 font-mono text-base font-bold text-white tabular-nums">
+          <p className="mt-1 font-mono text-[13px] sm:text-base font-bold text-white tabular-nums tracking-tight">
             ${prediction.xau_usd.toLocaleString("en-US", { minimumFractionDigits: 2 })}
           </p>
           {prediction.xau_change_pct !== null &&
@@ -61,31 +61,30 @@ export default function MarketBreakdownCard({ prediction, settings }) {
                 ? `▲ +${prediction.xau_change_pct.toFixed(2)}%`
                 : prediction.xau_change_pct < 0
                   ? `▼ ${prediction.xau_change_pct.toFixed(2)}%`
-                  : "0.00%"}{" "}
-              (24h)
+                  : "0.00%"}
             </p>
           ) : (
             <p className="text-[10px] text-slate-500">per troy oz</p>
           )}
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="flex items-center gap-1 text-[11px] font-medium text-slate-400">
-            <IndianRupee className="h-3 w-3 text-emerald-400" />
-            <span>USD / INR</span>
+        <div className="min-w-0 rounded-2xl border border-slate-800 bg-slate-950/70 p-2.5 sm:p-3">
+          <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-medium text-slate-400">
+            <IndianRupee className="h-3 w-3 shrink-0 text-emerald-400" />
+            <span className="truncate">USD / INR</span>
           </div>
-          <p className="mt-1 font-mono text-base font-bold text-white tabular-nums">
+          <p className="mt-1 font-mono text-[13px] sm:text-base font-bold text-white tabular-nums tracking-tight">
             ₹{prediction.usd_inr.toFixed(2)}
           </p>
           <p className="text-[10px] text-slate-500">FX spot</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-          <div className="flex items-center gap-1 text-[11px] font-medium text-slate-400">
-            <Layers className="h-3 w-3 text-amber-300" />
-            <span>24K (1g)</span>
+        <div className="min-w-0 rounded-2xl border border-slate-800 bg-slate-950/70 p-2.5 sm:p-3">
+          <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-medium text-slate-400">
+            <Layers className="h-3 w-3 shrink-0 text-amber-300" />
+            <span className="truncate">24K (1g)</span>
           </div>
-          <p className="mt-1 font-mono text-base font-bold text-amber-300 tabular-nums">
+          <p className="mt-1 font-mono text-[13px] sm:text-base font-bold text-amber-300 tabular-nums tracking-tight">
             {formatINR(prediction.expected_24k_1g)}
           </p>
           <p className="text-[10px] text-slate-500">99.9% landed</p>

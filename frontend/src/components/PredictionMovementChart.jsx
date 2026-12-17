@@ -162,15 +162,24 @@ export default function PredictionMovementChart({ refreshTrigger }) {
   }, [chartBounds, visibleSlice, getX, getY]);
 
   function handlePointerMove(clientX) {
-    if (!svgRef.current || visibleSlice.length === 0) return;
+    if (!svgRef.current || visibleSlice.length === 0 || !chartBounds) return;
     const rect = svgRef.current.getBoundingClientRect();
     const relX = ((clientX - rect.left) / rect.width) * W;
     const frac = Math.min(1, Math.max(0, (relX - PAD_L) / plotW));
-    const idx = Math.min(
-      visibleSlice.length - 1,
-      Math.max(0, Math.round(frac * (visibleSlice.length - 1)))
-    );
-    setHoverIdx(idx);
+    const targetMs =
+      chartBounds.minT + frac * (chartBounds.maxT - chartBounds.minT);
+
+    let bestIdx = 0;
+    let bestDiff = Infinity;
+    for (let i = 0; i < visibleSlice.length; i += 1) {
+      const tMs = new Date(visibleSlice[i].timestamp).getTime();
+      const diff = Math.abs(tMs - targetMs);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = i;
+      }
+    }
+    setHoverIdx(bestIdx);
 
     if (dragStartX.current !== null && zoom > 1) {
       const dx = (dragStartX.current - clientX) / rect.width;
