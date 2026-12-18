@@ -175,6 +175,7 @@ export default function App() {
                 />
                 <PredictionMovementChart
                   refreshTrigger={dashboard.prediction.fetched_at}
+                  livePrediction={dashboard.prediction}
                 />
                 <AlertSetupCard
                   settings={dashboard.settings}

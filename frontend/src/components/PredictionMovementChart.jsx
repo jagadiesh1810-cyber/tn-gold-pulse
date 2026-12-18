@@ -31,7 +31,10 @@ function formatINR(val) {
   })}`;
 }
 
-export default function PredictionMovementChart({ refreshTrigger }) {
+export default function PredictionMovementChart({
+  refreshTrigger,
+  livePrediction,
+}) {
   const [range, setRange] = useState("24h");
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
@@ -63,7 +66,39 @@ export default function PredictionMovementChart({ refreshTrigger }) {
     loadChart();
   }, [loadChart, refreshTrigger]);
 
-  const predictions = chartData?.predictions || [];
+  const dbPredictions = chartData?.predictions || [];
+  const predictions = useMemo(() => {
+    if (
+      range === "custom" ||
+      !livePrediction ||
+      !livePrediction.fetched_at ||
+      dbPredictions.length === 0
+    ) {
+      return dbPredictions;
+    }
+    const lastDb = dbPredictions[dbPredictions.length - 1];
+    const lastMs = new Date(lastDb.timestamp).getTime();
+    const liveMs = new Date(livePrediction.fetched_at).getTime();
+    if (liveMs <= lastMs) {
+      return dbPredictions;
+    }
+    return [
+      ...dbPredictions,
+      {
+        id: "live-now",
+        timestamp: livePrediction.fetched_at,
+        expected_22k_1g: livePrediction.expected_22k_1g,
+        expected_24k_1g: livePrediction.expected_24k_1g,
+        baseline_predicted_22k: livePrediction.baseline_predicted_22k,
+        actual_22k_1g: livePrediction.current_tn_22k_rate,
+        xau_usd: livePrediction.xau_usd,
+        usd_inr: livePrediction.usd_inr,
+        signal: livePrediction.signal,
+        source: livePrediction.data_source,
+        freshness: livePrediction.data_freshness_status,
+      },
+    ];
+  }, [dbPredictions, livePrediction, range]);
   const publications = chartData?.publications || [];
   const alertEvents = chartData?.alert_events || [];
   const references = chartData?.references || [];
