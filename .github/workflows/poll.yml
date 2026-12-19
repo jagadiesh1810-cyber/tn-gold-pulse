@@ -1,0 +1,17 @@
+name: Keep Render Alive & Poll Gold Rates
+
+on:
+  schedule:
+    # Runs every 5 minutes 24/7 (keeps Render awake & records continuous DB history)
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Trigger backend poll
+        run: |
+          curl -fsS --max-time 90 -X POST "https://tn-gold-pulse-api.onrender.com/api/poll" \
+            || curl -fsS --max-time 90 "https://tn-gold-pulse-api.onrender.com/api/health"

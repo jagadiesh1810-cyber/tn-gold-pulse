@@ -171,11 +171,15 @@ export default function PredictionMovementChart({
 
   const predictedPath = useMemo(() => {
     if (!chartBounds || visibleSlice.length < 2) return "";
+    const GAP_MS = 30 * 60 * 1000; // break line across outages > 30 minutes
     return visibleSlice
       .map((p, i) => {
-        const x = getX(new Date(p.timestamp).getTime(), i, visibleSlice.length);
+        const ts = new Date(p.timestamp).getTime();
+        const x = getX(ts, i, visibleSlice.length);
         const y = getY(p.expected_22k_1g);
-        return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+        const isGap =
+          i > 0 && ts - new Date(visibleSlice[i - 1].timestamp).getTime() > GAP_MS;
+        return `${i === 0 || isGap ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
       })
       .join(" ");
   }, [chartBounds, visibleSlice, getX, getY]);

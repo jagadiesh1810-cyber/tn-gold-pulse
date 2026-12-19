@@ -168,6 +168,17 @@ async def health_check() -> dict[str, str]:
     return {"status": "ok", "service": "tn-gold-pulse"}
 
 
+@app.api_route("/api/poll", methods=["GET", "POST"])
+async def trigger_poll() -> dict[str, str]:
+    """Trigger an immediate market poll, DB snapshot save, and alert evaluation."""
+    await poll_and_evaluate_rates()
+    return {
+        "status": "ok",
+        "service": "tn-gold-pulse",
+        "polled_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
 @app.get("/api/dashboard", response_model=DashboardResponse)
 async def get_dashboard(
     force: bool = False,
